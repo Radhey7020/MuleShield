@@ -1,0 +1,49 @@
+Train: seeds 1-10: 53235 payments, 694 mule
+Test : seeds [101, 102, 103]: 15875 payments, 207 mule (unseen attack instances)
+
+1) Flagging at score >= 41 (warn or block); ML score = probability x 100
+  Rules only (Part 2)          P=1.00  R=0.58  F1=0.73  FPR=0.0000  (TP=120 FP=0 FN=87 TN=15668)
+  ML, all features             P=1.00  R=1.00  F1=1.00  FPR=0.0001  (TP=207 FP=1 FN=0 TN=15667)
+  ML, graph signals only       P=0.99  R=1.00  F1=0.99  FPR=0.0002  (TP=207 FP=3 FN=0 TN=15665)
+  Hybrid = max(rules, graph ML) P=0.99  R=1.00  F1=0.99  FPR=0.0002  (TP=207 FP=3 FN=0 TN=15665)
+  PR-AUC  all features: 1.000   graph only: 1.000
+
+   Blocking at score >= 76
+  Rules only                   P=1.00  R=0.11  F1=0.20  FPR=0.0000  (TP=23 FP=0 FN=184 TN=15668)
+  ML, all features             P=1.00  R=1.00  F1=1.00  FPR=0.0000  (TP=207 FP=0 FN=0 TN=15668)
+  ML, graph signals only       P=0.99  R=1.00  F1=1.00  FPR=0.0001  (TP=207 FP=2 FN=0 TN=15666)
+  Hybrid                       P=0.99  R=1.00  F1=1.00  FPR=0.0001  (TP=207 FP=2 FN=0 TN=15666)
+
+2) Share of each attack type's payments flagged (score >= 41)
+  scenario         rules  ML all  ML graph   hybrid   payments
+  fanout             48%    100%      100%     100%   75
+  fanin              72%    100%      100%     100%   54
+  circular           75%    100%      100%     100%   36
+  shared_device      33%    100%      100%     100%   36
+  dormant           100%    100%      100%     100%   6
+
+3) Stress test: train (graph-only model) WITHOUT one attack type, then test on that type
+  unseen type     ML flags   (rules need no training: see table 2)
+  fanout               96%
+  fanin               100%
+  circular             92%
+  shared_device       100%
+  dormant             100%
+
+4) What each model leans on (feature importance)
+  All-features model
+    receiver_typical_payment       0.344
+    log_amount                     0.297
+    receiver_prior_payments        0.093
+    sender_pass_through            0.081
+    hour                           0.080
+  Graph-only model (shipped)
+    receiver_typical_payment       0.677
+    sender_pass_through            0.160
+    sender_fan_in                  0.093
+    receiver_fan_in                0.036
+    sender_fan_out                 0.020
+
+5) Time per payment, rules + model, in-process Python: median 1.0 ms, p95 1.3 ms (measured on this machine; not Kafka, not a database)
+
+(total run time 9 s)

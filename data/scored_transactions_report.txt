@@ -1,0 +1,22 @@
+5198 transactions scored
+
+flagged (score >= 41: warn or block)
+  confusion matrix  TP=41  FP=0  FN=30  TN=5127
+  precision=1.00  recall=0.58  F1=0.73  false-positive rate=0.0000
+
+blocked (score >= 76)
+  confusion matrix  TP=9  FP=0  FN=62  TN=5127
+  precision=1.00  recall=0.13  F1=0.22  false-positive rate=0.0000
+
+Which scenarios were caught (transaction level, flagged = score >= 41)
+  circular         9 /  12 txns flagged
+  dormant          2 /   2 txns flagged
+  fanin           13 /  18 txns flagged
+  fanout          13 /  27 txns flagged
+  shared_device    4 /  12 txns flagged
+
+Account level: 35 accounts touched by a flagged txn
+
+False alarms (legit txns scored >= 41): 0
+
+Latency per event (in-process Python, no Kafka/DB): median 0.01 ms, p95 0.01 ms
