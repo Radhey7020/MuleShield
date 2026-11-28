@@ -2,78 +2,131 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MuleShield Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="top">
     <div class="brand">MULE<span>SHIELD</span></div>
-    <div class="sim-note">Simulated: synthetic data, no real payments or accounts</div>
+    <span class="pill sim">Simulated: synthetic data, no real payments or accounts</span>
     <div class="controls">
-      <label class="auto"><input type="checkbox" id="auto"> Auto-refresh</label>
-      <button id="btn-demo" class="btn primary">Load demo data</button>
-      <button id="btn-reset" class="btn">Reset</button>
+      <button id="btn-refresh" class="btn ghost" title="Reload the latest numbers">Refresh</button>
+      <button id="btn-reset" class="btn ghost">Reset</button>
     </div>
   </header>
 
   <div id="banner" class="banner" hidden></div>
 
   <main>
-    <section id="stats" class="stats" aria-label="Summary numbers"></section>
-
-    <div class="grid">
-      <section class="card cases">
-        <h2>Cases <span class="hint">connected groups of flagged accounts</span></h2>
-        <div id="cases" class="case-list"></div>
-      </section>
-
-      <section class="card graphcard">
-        <div class="graph-head">
-          <h2 id="graph-title">Network graph</h2>
-          <form id="search" class="search">
-            <input id="search-input" placeholder="Search an account, e.g. mule0083@upi" aria-label="Account to show in graph">
-            <button class="btn" type="submit">Show</button>
-          </form>
-        </div>
-        <div id="cy" aria-label="Network graph of accounts, devices and payments"></div>
-        <div class="legend">
-          <span><i class="dot normal"></i>Normal</span>
-          <span><i class="dot watch"></i>Watch</span>
-          <span><i class="dot review"></i>Flagged for review</span>
-          <span><i class="dot lien"></i>Simulated lien</span>
-          <span><i class="dot infra diamond"></i>Device</span>
-          <span><i class="dot infra hex"></i>IP address</span>
-          <span class="muted">Dark outline = part of the selected case</span>
-        </div>
-      </section>
-
-      <section class="card detail">
-        <h2 id="detail-title">Details</h2>
-        <div id="detail"><p class="muted">Select a case, a payment or a node in the graph.</p></div>
-      </section>
-    </div>
-
-    <section class="card tablecard">
-      <div class="table-head">
-        <h2>Payments</h2>
-        <label>Show
-          <select id="filter">
-            <option value="flagged" selected>Flagged (warned + blocked)</option>
-            <option value="">All payments</option>
-            <option value="block">Blocked (simulated)</option>
-            <option value="warn">Warned</option>
-            <option value="approve">Approved</option>
-          </select>
-        </label>
+    <!-- Shown until demo data is loaded -->
+    <section class="hero" id="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Money-mule fraud detection</p>
+        <h1>Stolen money is split across dozens of accounts in under a minute. MuleShield spots the pattern.</h1>
+        <p class="lead">Instead of judging one payment alone, MuleShield looks at the network of accounts and devices around it. This demo replays made-up payments, so you can see how a mule network gets caught.</p>
+        <ol class="steps">
+          <li><b>1</b><span>Load the demo payments</span></li>
+          <li><b>2</b><span>Open a flagged case</span></li>
+          <li><b>3</b><span>Read why it was flagged</span></li>
+        </ol>
+        <button id="btn-demo" class="btn primary big">Load demo data</button>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Time</th><th>Payment</th><th>From &rarr; To</th><th class="num">Amount</th><th>Risk score</th><th>Decision</th><th>Why</th></tr></thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
+      <figure class="hero-art">
+        <svg viewBox="0 0 360 230" role="img" aria-label="Animated story: stolen money reaches a hub account, is split across mule accounts, is gathered at a cash-out account, and MuleShield blocks it">
+          <g class="art-lines"></g>
+          <g class="art-nodes"></g>
+          <g class="art-dots"></g>
+          <g class="art-shield"><path d="M180 84 l26 9 v20 c0 17 -12 28 -26 34 c-14 -6 -26 -17 -26 -34 v-20 z"/><path class="tick" d="M168 113 l9 9 l17 -19"/></g>
+          <text x="34" y="140" class="art-label" text-anchor="middle">victim</text>
+          <text x="118" y="140" class="art-label" text-anchor="middle">hub</text>
+          <text x="214" y="226" class="art-label" text-anchor="middle">mule accounts</text>
+          <text x="316" y="140" class="art-label" text-anchor="middle">cash-out</text>
+        </svg>
+        <div class="story-steps" id="story-steps" role="tablist" aria-label="Story steps"></div>
+        <figcaption id="story-cap" aria-live="polite"></figcaption>
+      </figure>
     </section>
+
+    <!-- Shown after demo data is loaded -->
+    <div class="needs-data">
+      <section id="verdict" class="verdict" aria-live="polite"></section>
+      <section id="stats" class="stats" aria-label="Summary numbers"></section>
+
+      <section class="scale" aria-label="How a risk score becomes a decision">
+        <span class="scale-title">How decisions work</span>
+        <span class="step ok"><b>0&ndash;40</b> Approve</span>
+        <span class="step warn"><b>41&ndash;75</b> Warn and hold 15 min</span>
+        <span class="step bad"><b>76&ndash;100</b> Block (simulated)</span>
+        <span class="scale-note">Every score comes with plain-English reasons.</span>
+      </section>
+
+      <div class="grid">
+        <section class="card cases">
+          <h2>1. Flagged cases</h2>
+          <p class="hint">A case is a group of connected accounts that look like one scheme. Pick one.</p>
+          <div id="cases" class="case-list"></div>
+        </section>
+
+        <section class="card graphcard">
+          <div class="graph-head">
+            <div>
+              <h2 id="graph-title">2. Network of accounts</h2>
+              <p class="hint" id="graph-sub">Circles are accounts, arrows are payments. Glowing red circles are flagged accounts, and moving dashes show suspicious money flowing.</p>
+            </div>
+            <form id="search" class="search">
+              <input id="search-input" placeholder="Find an account, e.g. mule0083@upi" aria-label="Account to show in graph">
+              <button class="btn" type="submit">Show</button>
+            </form>
+          </div>
+          <div id="cy" aria-label="Network graph of accounts, devices and payments"></div>
+          <p id="graph-hint" class="hint hover-hint">Hover a circle to see who it is. Click an account to see its payments.</p>
+          <div class="legend">
+            <span><i class="dot normal"></i>Normal</span>
+            <span><i class="dot watch"></i>Watch</span>
+            <span><i class="dot review"></i>Flagged for review</span>
+            <span><i class="dot lien"></i>Simulated lien</span>
+            <span><i class="dot infra diamond"></i>Device</span>
+            <span><i class="dot infra hex"></i>IP address</span>
+            <span><i class="dot flow"></i>Moving red dashes = suspicious payments</span>
+            <button id="btn-anim" type="button" class="btn small">Animation: on</button>
+          </div>
+        </section>
+
+        <section class="card detail">
+          <h2 id="detail-title">3. Why it was flagged</h2>
+          <div id="detail"><p class="muted">Select a case, a payment or an account.</p></div>
+        </section>
+      </div>
+
+      <section class="card tablecard">
+        <div class="table-head">
+          <div>
+            <h2>Payments checked</h2>
+            <p class="hint">Click any row to see its score and the reasons behind it.</p>
+          </div>
+          <label>Show
+            <select id="filter">
+              <option value="flagged" selected>Flagged (warned and blocked)</option>
+              <option value="">All payments</option>
+              <option value="block">Blocked (simulated)</option>
+              <option value="warn">Warned</option>
+              <option value="approve">Approved</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Payment</th><th>From &rarr; To</th><th class="num">Amount</th><th>Risk score</th><th>Decision</th><th>Why</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+      <p id="foot" class="foot"></p>
+    </div>
   </main>
 
   <script src="vendor/cytoscape.min.js"></script>
